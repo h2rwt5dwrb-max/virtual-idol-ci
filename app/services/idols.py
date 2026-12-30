@@ -16,7 +16,7 @@ def list_idols(connection: sqlite3.Connection):
 def get_idol(connection: sqlite3.Connection, idol_number: int):
     row = idol_db.get_idol(connection, idol_number)
     if row is None:
-        raise HTTPException(status_code=400, detail="아이돌을 찾을 수 없습니다.")
+        raise HTTPException(status_code=404, detail="아이돌을 찾을 수 없습니다.")
     idol = dict(row)
     idol["image_url"] = f"/profiles/{idol.pop('image')}"
     idol["likes"] = json.loads(idol["likes"])
