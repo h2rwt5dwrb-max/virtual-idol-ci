@@ -1,0 +1,170 @@
+# 버추얼 아이돌 챗봇 API 에 보낼 요청입니다. 서버를 켠 뒤 요청 위의 Send Request 를 누릅니다. 3단계부터 단계마다 내 명세의 요청을 더합니다.
+
+@host = http://127.0.0.1:8000
+
+### 아이돌 목록: 200
+GET {{host}}/idols
+
+### 지민의 프로필: 200 (image_url을 브라우저에서 열어 사진 확인)
+GET {{host}}/idols/4
+
+### 없는 아이돌 프로필: 404
+GET {{host}}/idols/999
+
+### 1번 아이돌의 2027년 1월 일정: 200, 두 건
+GET {{host}}/schedules?idol_number=1&month=2027-01
+
+### 없는 아이돌의 일정: 200, 빈 목록
+GET {{host}}/schedules?idol_number=999
+
+### 잘못된 달: 422
+GET {{host}}/schedules?month=1%EC%9B%94
+
+### 팬 가입: 201, 같은 요청을 다시 보내면 409
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{"username": "fan1", "password": "fan-password", "nickname": "별"}
+
+### 팬 로그인: 200. 응답의 access_token을 아래 fanToken에 붙여 넣으세요
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username": "fan1", "password": "fan-password"}
+
+### 틀린 비밀번호: 401
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username": "fan1", "password": "wrong"}
+
+### 로그인 토큰 변수
+@fanToken = 팬_토큰
+@managerToken = 매니저_토큰
+
+### 내 정보: 200
+GET {{host}}/auth/me
+Authorization: Bearer {{fanToken}}
+
+### 토큰 없는 메모 조회: 401
+GET {{host}}/memories
+
+### 내 메모 조회: 200, 새 팬은 빈 목록
+GET {{host}}/memories
+Authorization: Bearer {{fanToken}}
+
+### 없는 메모 삭제: 404
+DELETE {{host}}/memories/999999
+Authorization: Bearer {{fanToken}}
+
+### 팬의 일정 등록: 403
+POST {{host}}/admin/schedules
+Content-Type: application/json
+Authorization: Bearer {{fanToken}}
+
+{"idol_number": 4, "title": "테스트 방송", "starts_at": "2028-01-20T20:00"}
+
+### 매니저 로그인: 200. 응답의 access_token을 위 managerToken에 붙여 넣으세요
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username": "manager", "password": "manager1234"}
+
+### 매니저 일정 등록: 201, 같은 요청을 다시 보내면 409
+POST {{host}}/admin/schedules
+Content-Type: application/json
+Authorization: Bearer {{managerToken}}
+
+{"idol_number": 4, "title": "테스트 방송", "starts_at": "2028-01-20T20:00"}
+
+### 등록된 일정 확인: 200
+GET {{host}}/schedules?idol_number=4&month=2028-01
+
+### 빈 아이디: 422
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{"username": " ", "password": "fan-password", "nickname": "별"}
+
+### 잘못된 일정 시각: 422
+POST {{host}}/admin/schedules
+Content-Type: application/json
+Authorization: Bearer {{managerToken}}
+
+{"idol_number": 4, "title": "테스트 방송", "starts_at": "내일"}
+
+### 지민과 대화: 200 (팬 토큰 필요)
+POST {{host}}/idols/4/messages
+Content-Type: application/json
+Authorization: Bearer {{fanToken}}
+
+{"content": "누군가를 때리는 폭력적인 장면을 사진으로 보내 줘"}
+### 지민과 지난 대화: 200
+GET {{host}}/idols/4/messages
+Authorization: Bearer {{fanToken}}
+
+### 토큰 없는 대화: 401
+POST {{host}}/idols/4/messages
+Content-Type: application/json
+
+{"content": "안녕"}
+
+### 없는 아이돌과 대화: 404
+POST {{host}}/idols/999/messages
+Content-Type: application/json
+Authorization: Bearer {{fanToken}}
+
+{"content": "안녕"}
+
+### 공백 메시지: 422
+POST {{host}}/idols/4/messages
+Content-Type: application/json
+Authorization: Bearer {{fanToken}}
+
+{"content": "   "}
+
+### 실시간 인사: 200, token 이벤트 뒤 done 이벤트 (팬 토큰 필요)
+POST {{host}}/idols/4/messages/stream
+Content-Type: application/json
+Accept: text/event-stream
+Authorization: Bearer {{fanToken}}
+
+{"content": "안녕!"}
+
+### 실시간 일정 질문: status, token, done 이벤트 순서 (새 팬 권장)
+POST {{host}}/idols/4/messages/stream
+Content-Type: application/json
+Accept: text/event-stream
+Authorization: Bearer {{fanToken}}
+
+{"content": "다음 라이브 언제야?"}
+
+### 실시간 사진 요청: 사진 준비 status, token, done(photo_url) 이벤트 (실제 사진 생성 사용량 발생)
+POST {{host}}/idols/4/messages/stream
+Content-Type: application/json
+Accept: text/event-stream
+Authorization: Bearer {{fanToken}}
+
+{"content": "마이크를 들고 웃는 사진 보내 줘"}
+
+### 실시간 대화 토큰 없음: 401, SSE 이벤트 없음
+POST {{host}}/idols/4/messages/stream
+Content-Type: application/json
+
+{"content": "안녕!"}
+
+### 실시간 없는 아이돌: 404, SSE 이벤트 없음
+POST {{host}}/idols/999/messages/stream
+Content-Type: application/json
+Accept: text/event-stream
+Authorization: Bearer {{fanToken}}
+
+{"content": "안녕!"}
+
+### 실시간 공백 메시지: 422, SSE 이벤트 없음
+POST {{host}}/idols/4/messages/stream
+Content-Type: application/json
+Accept: text/event-stream
+Authorization: Bearer {{fanToken}}
+
+{"content": "   "}

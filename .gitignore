@@ -1,0 +1,16 @@
+# Python and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+.venv/
+
+# Local database and generated photos
+idol.db*
+photos/

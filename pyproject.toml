@@ -1,0 +1,55 @@
+[project]
+name = "virtual-idol-ci"
+version = "0.1.0"
+description = "18일차 버추얼 아이돌 챗봇 테스트와 CI 과제"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.168.3",
+    "httpx==0.29.0",
+    "langchain==1.7.0",
+    "langchain-core==1.9.7",
+    "langchain-upstage==0.7.7",
+    "pydantic-settings==2.16.4",
+    "streamlit==1.69.0",
+    "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+exclude = ["*.md"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests", "front"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+
+[tool.uv]
+constraint-dependencies = [
+    "annotated-types==0.8.0",
+    "anyio==4.16.0",
+    "httpcore2==2.18.1",
+    "httpx2==2.18.1",
+    "langsmith==0.18.3",
+    "numpy==2.5.5",
+    "regex==2026.12.28",
+]

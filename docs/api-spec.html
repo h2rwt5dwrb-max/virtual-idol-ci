@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>버추얼 아이돌 API 명세</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f6fb; color: #202a3b; font: 16px/1.65 system-ui, sans-serif; }
+    main { max-width: 1100px; margin: auto; padding: 32px 20px 72px; }
+    h1 { margin-bottom: 4px; } h2 { margin: 48px 0 12px; scroll-margin-top: 20px; }
+    nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+    nav a { color: #264b9b; background: white; padding: 8px 14px; border: 1px solid #dce3f1; border-radius: 20px; text-decoration: none; }
+    .intro, article { background: white; border: 1px solid #dce3f1; border-radius: 14px; padding: 20px; }
+    article { margin: 14px 0; } h3 { margin: 0 0 10px; }
+    .endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .method { color: white; font-weight: 700; padding: 3px 10px; border-radius: 6px; }
+    .get { background: #176bba; } .post { background: #187a57; } .delete { background: #b23d4c; }
+    code, pre { font-family: ui-monospace, monospace; } pre { overflow-x: auto; background: #f2f5fa; padding: 12px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+    .columns h4 { margin: 12px 0 4px; } .columns pre { margin: 4px 0; }
+    .status { border-top: 1px solid #e7ebf2; margin: 15px 0 0; padding-top: 12px; }
+    .muted { color: #59677e; } a { color: #264b9b; }
+  </style>
+</head>
+<body><main>
+  <h1>버추얼 아이돌 API 명세</h1>
+  <p class="muted">초안 · 기존 11개 기능과 실시간 대화 API</p>
+  <nav aria-label="라우터 목록">
+    <a href="#idols">아이돌 · 2</a><a href="#schedules">일정 · 1</a><a href="#auth">회원 · 3</a><a href="#chat">대화 · 3</a><a href="#memories">메모 · 2</a><a href="#admin">매니저 · 1</a>
+  </nav>
+  <div class="intro"><strong>공통 약속</strong><p>요청과 응답은 JSON입니다. 로그인 필요한 요청에는 <code>Authorization: Bearer &lt;토큰&gt;</code> 헤더를 보냅니다. 서버는 토큰으로 회원을 확인하며, 매니저 전용 요청에는 역할도 확인합니다. 오류 예시는 <code>{"detail": "설명"}</code> 형태입니다.</p><p>입력 형식 오류의 422 응답은 FastAPI 기본 형식으로, <code>detail</code>에 오류 목록이 들어갑니다. 예: <code>{"detail": [{"type": "int_parsing", "loc": ["path", "idol_number"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "abc"}]}</code>. 오류 내용은 잘못된 입력에 따라 달라집니다.</p><p>일정의 <code>starts_at</code>은 한국 시간 기준 <code>YYYY-MM-DDTHH:MM</code> 형식입니다. 기존 일정 데이터와 같이 시간대 표기는 생략합니다.</p><p>팬에게 보낸 사진은 추측하기 어려운 이름으로 저장하고 정적 파일 주소로 제공합니다. 주소를 아는 사람은 로그인하지 않아도 사진을 볼 수 있으므로, 주소 공유에 주의해야 합니다.</p></div>
+
+  <section id="idols"><h2>아이돌 라우터 <code>/idols</code></h2>
+    <article><h3>아이돌 목록 보기</h3><div class="endpoint"><span class="method get">GET</span><code>/idols</code><span>누구나</span></div><div class="columns"><div><h4>요청</h4><pre>GET /idols</pre><p>요청 값 없음</p></div><div><h4>응답 예시</h4><pre>[
+  {"idol_number": 4, "name": "지민", "image_url": "/profiles/my_idol.png"}
+]</pre></div></div><p class="status"><strong>상태 코드:</strong> 200 목록 조회 성공 (없으면 빈 배열)</p></article>
+    <article><h3>아이돌 프로필 보기</h3><div class="endpoint"><span class="method get">GET</span><code>/idols/{idol_number}</code><span>누구나</span></div><div class="columns"><div><h4>요청</h4><pre>GET /idols/4</pre><p><code>idol_number</code>: 정수 아이돌 번호</p></div><div><h4>응답 예시</h4><pre>{
+  "idol_number": 4, "name": "지민", "image_url": "/profiles/my_idol.png",
+  "age": 24, "personality": "차분하고 다정하다",
+  "speaking_style": "친근하고 부드러운 반말", "world": "보컬리스트",
+  "look": "검은 단발머리와 흰 셔츠", "likes": ["노래 부르기"],
+  "catchphrase": "오늘도 편하게 함께하자"
+}</pre></div></div><p class="status"><strong>상태 코드:</strong> 200 성공 · 404 없는 아이돌 · 422 번호가 정수가 아님</p></article>
+  </section>
+
+  <section id="schedules"><h2>일정 라우터 <code>/schedules</code></h2>
+    <article><h3>일정 목록 보기</h3><div class="endpoint"><span class="method get">GET</span><code>/schedules</code><span>누구나</span></div><div class="columns"><div><h4>요청</h4><pre>GET /schedules?idol_number=4&amp;month=2027-01</pre><p>두 쿼리 값은 선택 사항입니다. <code>month</code>는 <code>YYYY-MM</code> 형식입니다. 생략하면 해당 조건으로 제한하지 않습니다.</p></div><div><h4>응답 예시</h4><pre>[
+  {"schedule_id": 12, "idol_number": 4, "title": "라이브 방송", "starts_at": "2027-01-20T20:00"}
+]</pre><p>아이돌이 없거나 해당 조건의 일정이 없어도 빈 배열을 반환합니다.</p></div></div><p class="status"><strong>상태 코드:</strong> 200 성공 (조건에 맞는 일정이 없으면 빈 배열) · 422 번호 또는 달 형식이 틀림</p></article>
+  </section>
+
+  <section id="auth"><h2>회원 라우터 <code>/auth</code></h2>
+    <article><h3>팬 가입</h3><div class="endpoint"><span class="method post">POST</span><code>/auth/signup</code><span>누구나</span></div><div class="columns"><div><h4>요청 예시</h4><pre>{"username": "fan1", "password": "example-password", "nickname": "별"}</pre><p>세 값 모두 공백만으로 입력할 수 없습니다.</p></div><div><h4>응답 예시</h4><pre>{"user_id": 2, "username": "fan1", "nickname": "별", "role": "fan"}</pre></div></div><p class="status"><strong>상태 코드:</strong> 201 가입 성공 · 409 이미 있는 아이디 · 422 필수 값이 없거나 비어 있음</p></article>
+    <article><h3>로그인</h3><div class="endpoint"><span class="method post">POST</span><code>/auth/login</code><span>누구나</span></div><div class="columns"><div><h4>요청 예시</h4><pre>{"username": "fan1", "password": "example-password"}</pre></div><div><h4>응답 예시</h4><pre>{"access_token": "발급된_토큰", "token_type": "bearer"}</pre></div></div><p class="status"><strong>상태 코드:</strong> 200 성공 · 401 아이디 또는 비밀번호가 틀림 · 422 필수 값이 없거나 비어 있음</p></article>
+    <article><h3>내 정보 보기</h3><div class="endpoint"><span class="method get">GET</span><code>/auth/me</code><span>로그인한 회원</span></div><div class="columns"><div><h4>요청</h4><pre>GET /auth/me
+Authorization: Bearer 발급된_토큰</pre></div><div><h4>응답 예시</h4><pre>{"user_id": 2, "nickname": "별", "role": "fan"}</pre><p><code>role</code>은 <code>fan</code> 또는 <code>manager</code>입니다.</p></div></div><p class="status"><strong>상태 코드:</strong> 200 성공 · 401 토큰이 없거나 유효하지 않음</p></article>
+  </section>
+
+  <section id="chat"><h2>대화 라우터 <code>/idols/{idol_number}/messages</code></h2>
+    <article><h3>아이돌에게 말 보내기</h3><div class="endpoint"><span class="method post">POST</span><code>/idols/{idol_number}/messages</code><span>로그인한 회원</span></div><div class="columns"><div><h4>요청 예시</h4><pre>POST /idols/4/messages
+Authorization: Bearer 발급된_토큰
+
+{"content": "다음 라이브 언제야?"}</pre><p><code>content</code>는 빈 문자열이나 공백만으로 보낼 수 없습니다.</p></div><div><h4>응답 예시</h4><pre>{
+  "message_id": 102, "reply": "다음 라이브는 1월 20일이야!",
+  "photo_url": null, "created_at": "2027-01-10T12:00:00+09:00"
+}</pre><p>사진이 있으면 <code>photo_url</code>에 주소를 넣습니다. 대화와 메모는 토큰으로 확인한 회원과 선택한 아이돌을 기준으로 구분합니다.</p><p>사진 생성 실패 응답 예시: <code>{"detail": "사진 생성에 실패했습니다."}</code></p><p>사진은 팬마다 하루 최대 세 장까지 보낼 수 있습니다. 생성이 완료된 사진과 현재 생성 중인 요청은 한도에 포함됩니다. 요청 시작 전에 한도 초과를 확인하면 200과 <code>오늘 보낼 수 있는 사진 세 장을 모두 사용했어요. 내일 다시 요청해 주세요.</code> 안내, <code>photo_url: null</code>을 반환하며 에이전트와 사진 도구를 호출하지 않습니다. 동시 요청으로 사진 도구에서 한도 초과를 확인한 경우에도 사진을 만들지 않고 같은 안내를 반환합니다. 사진 요청에 실제 사진이 첨부되지 않으면 답변도 사진을 보냈다고 말하지 않습니다.</p></div></div><p class="status"><strong>상태 코드:</strong> 200 성공 · 한도 초과도 200, <code>photo_url</code>은 <code>null</code> · 401 토큰이 없거나 유효하지 않음 · 404 없는 아이돌 · 422 번호나 메시지가 올바르지 않음 · 502 사진 생성 실패</p></article>
+    <article><h3>아이돌과 실시간으로 대화하기 (SSE)</h3><div class="endpoint"><span class="method post">POST</span><code>/idols/{idol_number}/messages/stream</code><span>로그인한 회원</span></div>
+      <div class="columns"><div><h4>요청 예시</h4><pre>POST /idols/4/messages/stream
+Authorization: Bearer 발급된_토큰
+Content-Type: application/json
+Accept: text/event-stream
+
+{"content": "다음 라이브 언제야?"}</pre><p><code>idol_number</code>는 경로의 정수 아이돌 번호, <code>content</code>는 빈칸이 아닌 팬의 말입니다. 대화는 로그인한 팬과 아이돌 기준으로 저장됩니다.</p></div><div><h4>응답 예시</h4><pre>event: status
+data: {"message":"일정을 찾고 있어요."}
+
+event: token
+data: {"text":"다음 라이브는 "}
+
+event: token
+data: {"text":"1월 20일이야!"}
+
+event: done
+data: {"photo_url":null}
+</pre><p>응답 본문은 JSON 한 덩어리가 아니라 SSE 이벤트가 이어지는 스트림입니다. 각 이벤트의 <code>data</code>는 JSON입니다.</p></div></div>
+      <h4>이벤트 종류와 보내는 때</h4><div class="columns"><div><h4><code>status</code></h4><pre>{"message":"사진을 준비하고 있어요."}</pre><p>에이전트가 도구를 쓰기 시작할 때 보냅니다. 일정 도구라면 “일정을 찾고 있어요.”처럼 지금 하는 일을 안내합니다.</p></div><div><h4><code>token</code></h4><pre>{"text":"반가워!"}</pre><p>아이돌 답의 글 조각이 만들어질 때마다 보냅니다. 여러 번 올 수 있고, 조각을 이어 붙이면 답이 됩니다.</p></div><div><h4><code>done</code></h4><pre>{"photo_url":null}</pre><p>답의 글을 모두 보낸 뒤 한 번 보냅니다. 사진이 만들어졌으면 주소 문자열, 사진이 없으면 <code>null</code>입니다.</p></div></div>
+      <h4>상황별 이벤트 순서 예시</h4><div class="columns"><div><h4>인사: 도구를 쓰지 않는 답</h4><pre>token → token → done
+
+{"text":"안녕!"}
+{"text":"오늘 만나서 반가워."}
+{"photo_url":null}</pre></div><div><h4>일정 질문: 일정 도구를 쓰는 답</h4><pre>status → token → token → done
+
+{"message":"일정을 찾고 있어요."}
+{"text":"다음 라이브는 "}
+{"text":"1월 20일 저녁이야!"}
+{"photo_url":null}</pre><p>도구가 돌려준 내부 결과는 이벤트로 보내지 않고, 아이돌이 만든 답의 글만 보냅니다.</p></div><div><h4>사진 부탁: 사진 도구를 쓰는 답</h4><pre>status → token → token → done
+
+{"message":"사진을 준비하고 있어요."}
+{"text":"따뜻한 분위기로 준비할게."}
+{"text":"잠깐만 기다려 줘!"}
+{"photo_url":"/photos/example.png"}</pre><p>사진 준비가 끝나면 마지막 <code>done</code>에 주소를 넣습니다. 사진이 없다면 <code>null</code>을 보냅니다.</p></div></div>
+      <p class="status"><strong>상태 코드:</strong> 200 스트림 시작 · 401 토큰이 없거나 유효하지 않음 · 404 없는 아이돌 · 422 번호나 메시지가 올바르지 않음. 인증, 아이돌 존재, 입력 검증은 응답 스트림을 반환하기 전에 끝내므로 401·404·422는 SSE 이벤트가 아닌 일반 HTTP 응답으로 돌려줍니다.</p>
+      <p><strong>설계 메모:</strong> 새 주소를 별도로 두면 기존의 <code>POST /idols/{idol_number}/messages</code> JSON 응답을 그대로 유지할 수 있습니다. 요청에 말과 토큰을 담아야 하므로 POST를 추천합니다. POST 스트림은 브라우저 기본 <code>EventSource</code>의 GET 방식과 맞지 않아, 이 과제의 화면은 <code>httpx</code>처럼 POST 응답을 읽는 클라이언트를 사용해야 합니다. FastAPI는 스트림 본문을 읽기 전에 HTTP 응답 상태와 헤더를 먼저 보냅니다. 따라서 본문 스트리밍이 시작된 뒤에는 HTTP 상태 코드를 500 등으로 바꿀 수 없습니다. 이 기본 명세에는 오류 이벤트를 더하지 않았으므로, 스트림 도중 오류가 나면 연결이 끝날 수 있다는 점을 구현·화면에서 고려해야 합니다.</p>
+    </article>
+    <article><h3>지난 대화와 사진 보기</h3><div class="endpoint"><span class="method get">GET</span><code>/idols/{idol_number}/messages</code><span>로그인한 회원</span></div><div class="columns"><div><h4>요청</h4><pre>GET /idols/4/messages
+Authorization: Bearer 발급된_토큰</pre></div><div><h4>응답 예시</h4><pre>[
+  {"message_id": 101, "role": "user", "content": "안녕!", "photo_url": null, "created_at": "2027-01-10T12:00:00+09:00"},
+  {"message_id": 102, "role": "idol", "content": "안녕!", "photo_url": null, "created_at": "2027-01-10T12:00:01+09:00"}
+]</pre><p>토큰으로 확인한 본인과 선택한 아이돌의 대화만 오래된 순서로 반환합니다. 다른 회원의 대화는 반환하지 않습니다.</p></div></div><p class="status"><strong>상태 코드:</strong> 200 성공 (대화가 없으면 빈 배열) · 401 토큰이 없거나 유효하지 않음 · 404 없는 아이돌 · 422 번호가 정수가 아님</p></article>
+  </section>
+
+  <section id="memories"><h2>메모 라우터 <code>/memories</code></h2>
+    <article><h3>내 메모 보기</h3><div class="endpoint"><span class="method get">GET</span><code>/memories</code><span>로그인한 회원</span></div><div class="columns"><div><h4>요청</h4><pre>GET /memories
+Authorization: Bearer 발급된_토큰</pre></div><div><h4>응답 예시</h4><pre>[
+  {"memory_id": 7, "idol_number": 4, "content": "다음 주에 면접이 있다", "created_at": "2027-01-10T12:00:00+09:00"}
+]</pre><p>토큰으로 확인한 본인에 대한 메모만 보여 주며, 각 메모의 아이돌 번호를 함께 보냅니다. 메모는 회원과 아이돌마다 구분합니다.</p></div></div><p class="status"><strong>상태 코드:</strong> 200 성공 (없으면 빈 배열) · 401 토큰이 없거나 유효하지 않음</p></article>
+    <article><h3>내 메모 지우기</h3><div class="endpoint"><span class="method delete">DELETE</span><code>/memories/{memory_id}</code><span>로그인한 회원</span></div><div class="columns"><div><h4>요청</h4><pre>DELETE /memories/7
+Authorization: Bearer 발급된_토큰</pre></div><div><h4>응답 예시</h4><pre>{"memory_id": 7, "deleted": true}</pre></div></div><p class="status"><strong>상태 코드:</strong> 200 삭제 성공 · 401 토큰이 없거나 유효하지 않음 · 404 없는 메모 또는 다른 팬의 메모 · 422 번호가 정수가 아님</p></article>
+  </section>
+
+  <section id="admin"><h2>매니저 라우터 <code>/admin</code></h2><p>서버는 토큰을 확인한 뒤 회원의 매니저 역할을 검사합니다. 팬의 요청은 화면에 메뉴가 보이는지와 관계없이 거절합니다.</p>
+    <article><h3>일정 등록</h3><div class="endpoint"><span class="method post">POST</span><code>/admin/schedules</code><span>매니저</span></div><div class="columns"><div><h4>요청 예시</h4><pre>POST /admin/schedules
+Authorization: Bearer 매니저_토큰
+
+{"idol_number": 4, "title": "라이브 방송", "starts_at": "2027-01-20T20:00"}</pre><p>제목은 비어 있을 수 없고 시각은 한국 시간 기준 <code>YYYY-MM-DDTHH:MM</code> 형식입니다.</p></div><div><h4>응답 예시</h4><pre>{"schedule_id": 12, "idol_number": 4, "title": "라이브 방송", "starts_at": "2027-01-20T20:00"}</pre></div></div><p class="status"><strong>상태 코드:</strong> 201 등록 성공 · 401 토큰이 없거나 유효하지 않음 · 403 매니저가 아님 · 404 없는 아이돌 · 409 같은 아이돌의 같은 시각에 일정이 있음 · 422 값 또는 시각 형식이 틀림</p></article>
+  </section>
+</main></body></html>
