@@ -1,0 +1,46 @@
+name: 버추얼 아이돌 테스트와 CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: 챗봇 검사
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 코드 받기
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Python과 uv 준비
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+          version: latest-known
+          require-checksums: true
+
+      - name: 잠금 파일대로 의존성 설치
+        run: uv sync --locked
+
+      - name: 린트 검사
+        run: uv run --locked ruff check
+
+      - name: 포맷 검사
+        run: uv run --locked ruff format --check
+
+      - name: 타입 검사
+        run: uv run --locked mypy app
+
+      - name: 테스트 실행
+        run: uv run --locked pytest -v
